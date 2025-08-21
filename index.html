@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ultra Clicker — Owner Mode Enabled</title>
+  <style>
+    :root{
+      --bg:#0f1222; --panel:#1a1f36; --ink:#e6ebff; --muted:#9aa4c7; --acc:#7c5cff; --good:#2ddb7f; --warn:#ffb020; --bad:#ff5d6c;
+      --glass:rgba(255,255,255,.06);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Helvetica,Arial,sans-serif; background:linear-gradient(120deg,#0c0f1d,#141a2e 25%,#0f1222);
+      color:var(--ink);
+    }
+    .wrap{max-width:1100px;margin:0 auto; padding:24px}
+    header{display:flex;gap:16px;align-items:center;justify-content:space-between;margin-bottom:16px}
+    .brand{display:flex;gap:12px;align-items:center}
+    .brand .logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(225deg,var(--acc),#4a38ff);box-shadow:0 8px 24px rgba(124,92,255,.35)}
+    .brand h1{font-size:20px;margin:0}
+    .badge{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;background:var(--glass); color:var(--muted); font-size:12px}
+    .grid{display:grid; grid-template-columns:1.1fr .9fr; gap:16px}
+    .card{background:linear-gradient(180deg,var(--panel),#171c2e);border-radius:18px; box-shadow:0 12px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.04); padding:16px}
+    .title{font-size:14px; color:var(--muted); letter-spacing:.4px; text-transform:uppercase}
+
+    /* Click area */
+    .clicker{display:flex;flex-direction:column;align-items:center;gap:14px}
+    .count{font-weight:800; font-size:40px; letter-spacing:.5px}
+    .per{font-size:13px;color:var(--muted)}
+    .bigbtn{position:relative; isolation:isolate; background:radial-gradient(90% 90% at 25% 25%, #8f79ff 0%, #5b47ff 45%, #412fff 100%);
+      border:none; color:white; padding:26px 34px; font-weight:900; font-size:20px; border-radius:18px; cursor:pointer; box-shadow:0 10px 30px rgba(93,75,255,.45);
+      transition:transform .06s ease, filter .2s ease; user-select:none}
+    .bigbtn:hover{filter:brightness(1.05)}
+    .bigbtn:active{transform:translateY(2px) scale(.995)}
+    .row{display:flex;gap:12px; align-items:center; flex-wrap:wrap}
+
+    /* Shop */
+    .shop{display:flex; flex-direction:column; gap:10px; max-height:520px; overflow:auto; padding-right:6px}
+    .item{display:flex; gap:12px; align-items:center; background:var(--glass); padding:12px; border-radius:14px; border:1px solid rgba(255,255,255,.05)}
+    .item .icon{width:36px;height:36px;border-radius:10px; display:grid;place-items:center; background:rgba(124,92,255,.15)}
+    .item h4{margin:0; font-size:15px}
+    .item p{margin:2px 0 0 0; color:var(--muted); font-size:12px}
+    .spacer{flex:1}
+    .btn{background:transparent; border:1px solid rgba(255,255,255,.14); padding:8px 12px; border-radius:12px; color:var(--ink); cursor:pointer}
+    .btn.buy{background:linear-gradient(180deg, rgba(124,92,255,.35), rgba(124,92,255,.18)); border-color:rgba(124,92,255,.45)}
+    .btn:disabled{opacity:.5; cursor:not-allowed}
+
+    /* Tabs */
+    nav.tabs{display:flex; gap:8px; margin:10px 0 0 0; flex-wrap:wrap}
+    nav.tabs button{background:transparent; border:1px solid rgba(255,255,255,.1); color:var(--muted); padding:8px 12px; border-radius:999px; cursor:pointer}
+    nav.tabs button.active{color:var(--ink); border-color:rgba(255,255,255,.28); background:var(--glass)}
+
+    /* Lists */
+    .list{display:flex; flex-direction:column; gap:10px; max-height:420px; overflow:auto}
+    .rowline{display:flex; align-items:center; gap:12px; background:var(--glass); padding:10px; border-radius:12px; border:1px solid rgba(255,255,255,.05)}
+    .rowline .pill{padding:4px 8px; border-radius:999px; background:rgba(255,255,255,.08); font-size:12px; color:var(--muted)}
+
+    footer{margin-top:18px; display:flex; justify-content:space-between; align-items:center; color:var(--muted); font-size:12px}
+
+    /* Toast */
+    .toast{position:fixed; left:50%; transform:translateX(-50%); bottom:22px; background:#12172b; color:#fff; padding:10px 14px; border-radius:12px; border:1px solid rgba(255,255,255,.08); opacity:0; pointer-events:none; transition:opacity .25s ease}
+    .toast.show{opacity:1}
+
+    .tiny{font-size:11px; color:var(--muted)}
+    .success{color:var(--good)}
+    .warn{color:var(--warn)}
+    .danger{color:var(--bad)}
+
+    .code{display:flex; gap:8px}
+    .code input{background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); color:var(--ink); padding:8px 10px; border-radius:10px; min-width:220px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo"></div>
+        <div>
+          <h1>Ultra Clicker</h1>
+          <div class="tiny">Idle + Clicker • Save & Prestige • Owner Mode Code</div>
+        </div>
+      </div>
+      <div class="badge" id="ownerBadge">Owner Mode: <strong style="color:var(--muted);">OFF</strong></div>
+    </header>
+
+    <div class="grid">
+      <!-- Left column: Click + Stats -->
+      <section class="card">
+        <div class="clicker">
+          <div class="count" id="count">0</div>
+          <div class="per" id="per">0 per second • +1 per click</div>
+          <button class="bigbtn" id="clickBtn">CLICK</button>
+          <div class="row">
+            <div class="code">
+              <input id="secret" placeholder="Enter secret code" />
+              <button class="btn" id="redeemBtn">Redeem</button>
+            </div>
+            <button class="btn" id="saveBtn" title="Save now">Save</button>
+            <button class="btn" id="resetBtn" title="Hard reset (keeps prestige)">Hard Reset</button>
+          </div>
+          <nav class="tabs" style="margin-top:14px">
+            <button class="active" data-tab="shopTab">Shop</button>
+            <button data-tab="upgTab">Upgrades</button>
+            <button data-tab="achTab">Achievements</button>
+            <button data-tab="prestigeTab">Prestige</button>
+            <button data-tab="statsTab">Stats</button>
+          </nav>
+        </div>
+        <div id="shopTab" class="shop" style="margin-top:14px"></div>
+        <div id="upgTab" class="shop" style="display:none;margin-top:14px"></div>
+        <div id="achTab" class="list" style="display:none;margin-top:14px"></div>
+        <div id="prestigeTab" class="list" style="display:none;margin-top:14px"></div>
+        <div id="statsTab" class="list" style="display:none;margin-top:14px"></div>
+      </section>
+
+      <!-- Right column: Info panels -->
+      <section class="card">
+        <div class="title">How to play</div>
+        <p>Click the big button to earn <strong>Clicks</strong>. Buy items in the <strong>Shop</strong> to automate income. Find <strong>Upgrades</strong> to boost your power. When progress slows down, use <strong>Prestige</strong> to reset and gain a permanent multiplier. Enter the secret code to unlock <strong>Owner Mode</strong> where everything is <em>FREE</em>.</p>
+        <hr style="border-color:rgba(255,255,255,.08)"/>
+        <div class="title">Owner Mode Code</div>
+        <p>Type <code>SimonDaOwner</code> into the code box on the left and press <em>Redeem</em>. All prices become free until you disable it with another press of <em>Redeem</em>.</p>
+        <div class="title" style="margin-top:16px">Tips</div>
+        <ul>
+          <li>Autosave happens every 5 seconds. Use <em>Save</em> anytime.</li>
+          <li>Offline progress is awarded based on your total CPS when you return.</li>
+          <li>Prestige gives +10% permanent multiplier per point.</li>
+          <li>Achievements give small permanent boosts. Try to find them all!</li>
+        </ul>
+      </section>
+    </div>
+
+    <footer>
+      <div>v1.0 • Made for you 🫶</div>
+      <div id="status" class="tiny">Welcome!</div>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    /* ==========================
+       Helpers & Utilities
+    ========================== */
+    const $ = sel => document.querySelector(sel);
+    const el = (tag, attrs={}, children=[]) => {
+      const n=document.createElement(tag);
+      Object.entries(attrs).forEach(([k,v])=>{
+        if(k=="class") n.className=v; else if(k=="html") n.innerHTML=v; else n.setAttribute(k,v);
+      });
+      children.forEach(c=> n.appendChild(c));
+      return n;
+    };
+    const fmt = n => {
+      if (!isFinite(n)) return "∞";
+      if (n < 1000) return Math.floor(n).toString();
+      const units = ["K","M","B","T","Qa","Qi","Sx","Sp","Oc","No","Dc"]; let i= -1; let x=n;
+      while (x >= 1000 && i < units.length-1){ x/=1000; i++; }
+      return x.toFixed(2).replace(/\.00$/,'') + units[i];
+    };
+    const now = ()=> Date.now();
+    const showToast = (msg)=>{ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 1600); };
+
+    /* ==========================
+       Game State
+    ========================== */
+    const VERSION = 1;
+    const SAVE_KEY = 'ultra_clicker_save_v'+VERSION;
+
+    const state = {
+      clicks: 0,
+      totalClicks: 0,
+      perClick: 1,
+      cps: 0,
+      items: {},
+      upgradesBought: {},
+      achievements: {},
+      prestige: 0,
+      prestigeMult: 1,
+      ownerMode: false,
+      lastTick: now(),
+      lastSave: now(),
+    };
+
+    // Shop items definition
+    const shopItems = [
+      { id:'cursor', name:'Cursor', desc:'+0.1 CPS', base: 15, scale: 1.15, cps:0.1, icon:'🖱️' },
+      { id:'grandma', name:'Grandma', desc:'+1 CPS', base: 100, scale: 1.15, cps:1, icon:'🧓' },
+      { id:'farm', name:'Farm', desc:'+8 CPS', base: 1100, scale: 1.15, cps:8, icon:'🌾' },
+      { id:'factory', name:'Factory', desc:'+45 CPS', base: 12000, scale: 1.15, cps:45, icon:'🏭' },
+      { id:'bank', name:'Bank', desc:'+260 CPS', base: 140000, scale: 1.15, cps:260, icon:'🏦' },
+      { id:'lab', name:'Lab', desc:'+1400 CPS', base: 1700000, scale: 1.15, cps:1400, icon:'🧪' },
+    ];
+
+    // Upgrades
+    const upgrades = [
+      { id:'pc1', name:'Finger Gym', desc:'+1 per click', cost: 100, effect: s=> s.perClick+=1 },
+      { id:'pc2', name:'Titanium Mouse', desc:'+5 per click', cost: 1200, req:'pc1', effect: s=> s.perClick+=5 },
+      { id:'cps1', name:'Oil the Cogs', desc:'+20% CPS', cost: 2500, effect: s=> s.cps*=1.2 },
+      { id:'mult1', name:'Synergy', desc:'All income x2', cost: 15000, effect: s=> {s.perClick*=2; s.cps*=2;} },
+    ];
+
+    // Achievements
+    const achieveDefs = [
+      { id:'a1', name:'First Click', cond: s=> s.totalClicks>=1, reward: s=> s.perClick+=0.2 },
+      { id:'a2', name:'Hundredaire', cond: s=> s.clicks>=100, reward: s=> s.cps+=0.5 },
+      { id:'a3', name:'Tycoon', cond: s=> s.clicks>=10000, reward: s=> s.cps+=5 },
+      { id:'a4', name:'Factory Owner', cond: s=> (s.items.factory||0)>=1, reward: s=> s.perClick+=1 },
+    ];
+
+    function recalcCPS(){
+      let cps = 0;
+      for (const it of shopItems){ cps += (state.items[it.id]||0) * it.cps; }
+      state.cps = cps * state.prestigeMult;
+    }
+
+    function currentPerClick(){
+      return Math.max(0, state.perClick * state.prestigeMult);
+    }
+
+    function itemCost(def){
+      const owned = state.items[def.id]||0;
+      const cost = Math.floor(def.base * Math.pow(def.scale, owned));
+      return state.ownerMode ? 0 : cost;
+    }
+
+    function canAfford(n){ return state.clicks >= n; }
+
+    function addClicks(n){ state.clicks += n; state.totalClicks += Math.max(0,n); }
+
+    /* ==========================
+       Rendering
+    ========================== */
+    function renderTop(){
+      $('#count').textContent = `${fmt(state.clicks)} Clicks`;
+      $('#per').textContent = `${fmt(state.cps)} per second • +${fmt(currentPerClick())} per click`;
+      $('#ownerBadge').innerHTML = `Owner Mode: <strong style="color:${state.ownerMode?'var(--good)':'var(--muted)'};">${state.ownerMode?'ON':'OFF'}</strong>`;
+    }
+
+    function renderShop(){
+      const cont = $('#shopTab'); cont.innerHTML = '';
+      shopItems.forEach(def=>{
+        const owned = state.items[def.id]||0;
+        const cost = itemCost(def);
+        const row = el('div',{class:'item'},[
+          el('div',{class:'icon', title:def.name},[document.createTextNode(def.icon)]),
+          el('div',{},[
+            el('h4',{html:`${def.name} <span class="tiny">x${owned}</span>`}),
+            el('p',{html:`${def.desc} • Cost: <strong>${state.ownerMode?'FREE':fmt(cost)}</strong>`}),
+          ]),
+          el('div',{class:'spacer'}),
+          (function(){
+            const b = el('button',{class:'btn buy', title:`Buy ${def.name}`},[document.createTextNode('Buy')]);
+            b.disabled = !state.ownerMode && !canAfford(cost);
+            b.addEventListener('click', ()=>{
+              const price = itemCost(def);
+              if (state.ownerMode || canAfford(price)){
+                if (!state.ownerMode) state.clicks -= price;
+                state.items[def.id] = (state.items[def.id]||0) + 1;
+                recalcCPS();
+                renderAll();
+                showToast(`Purchased ${def.name}!`);
+                checkAchievements();
+              }
+            });
+            return b;
+          })()
+        ]);
+        cont.appendChild(row);
+      });
+    }
+
+    function renderUpgrades(){
+      const cont = $('#upgTab'); cont.innerHTML = '';
+      upgrades.forEach(up=>{
+        if (state.upgradesBought[up.id]) return; // hide bought
+        if (up.req && !state.upgradesBought[up.req]) return; // gating
+        const row = el('div',{class:'item'},[
+          el('div',{class:'icon'},[document.createTextNode('⚙️')]),
+          el('div',{},[
+            el('h4',{html:up.name}),
+            el('p',{html:`${up.desc} • Cost: <strong>${state.ownerMode?'FREE':fmt(up.cost)}</strong>`}),
+          ]),
+          el('div',{class:'spacer'}),
+          (function(){
+            const b = el('button',{class:'btn buy'},[document.createTextNode('Buy')]);
+            b.disabled = !state.ownerMode && !canAfford(up.cost);
+            b.addEventListener('click', ()=>{
+              const price = state.ownerMode ? 0 : up.cost;
+              if (state.ownerMode || canAfford(price)){
+                if (!state.ownerMode) state.clicks -= price;
+                up.effect(state);
+                state.upgradesBought[up.id] = 1;
+                recalcCPS();
+                renderAll();
+                showToast(`Upgrade: ${up.name}`);
+              }
+            });
+            return b;
+          })()
+        ]);
+        cont.appendChild(row);
+      });
+      if (!cont.children.length){ cont.appendChild(el('div',{class:'rowline'},[document.createTextNode('All upgrades purchased (for now)!')])); }
+    }
+
+    function renderAchievements(){
+      const cont = $('#achTab'); cont.innerHTML = '';
+      achieveDefs.forEach(a=>{
+        const done = !!state.achievements[a.id];
+        const row = el('div',{class:'rowline'},[
+          el('div',{class:'pill', style:`border:1px solid ${done?'var(--good)':'rgba(255,255,255,.12)'}; color:${done?'var(--good)':'var(--muted)'};`},[document.createTextNode(done?'Unlocked':'Locked')]),
+          el('div',{html:`<strong>${a.name}</strong>`}),
+        ]);
+        cont.appendChild(row);
+      });
+    }
+
+    function renderPrestige(){
+      const cont = $('#prestigeTab'); cont.innerHTML = '';
+      const potential = Math.floor(Math.sqrt(state.clicks/100000)); // simple formula
+      const info = el('div',{class:'rowline'},[
+        el('div',{html:`Prestige Points: <strong>${state.prestige}</strong> (x${state.prestigeMult.toFixed(2)} total multiplier)`}),
+      ]);
+      const next = el('div',{class:'rowline'},[
+        el('div',{html:`You can gain <strong>${potential}</strong> points now for a reset.`}),
+        el('div',{class:'spacer'}),
+        (function(){
+          const b = el('button',{class:'btn'},[document.createTextNode('Prestige Reset')]);
+          b.disabled = potential<=0;
+          b.addEventListener('click', ()=>{
+            if (!confirm('Prestige will reset most progress. Continue?')) return;
+            state.prestige += potential;
+            state.prestigeMult = 1 + state.prestige * 0.10;
+            // reset core
+            state.clicks = 0; state.totalClicks = 0; state.perClick = 1; state.items = {}; state.upgradesBought = {}; state.achievements = {};
+            recalcCPS();
+            renderAll();
+            showToast(`Prestiged +${potential}! Mult x${state.prestigeMult.toFixed(2)}`);
+          });
+          return b;
+        })()
+      ]);
+      cont.appendChild(info); cont.appendChild(next);
+    }
+
+    function renderStats(){
+      const cont = $('#statsTab'); cont.innerHTML = '';
+      const lines = [
+        ['Clicks on hand', fmt(state.clicks)],
+        ['All-time clicks', fmt(state.totalClicks)],
+        ['Per click', fmt(currentPerClick())],
+        ['CPS', fmt(state.cps)],
+        ['Prestige', `${state.prestige} (x${state.prestigeMult.toFixed(2)})`],
+        ['Owner Mode', state.ownerMode?'ON':'OFF'],
+        ['Last saved', new Date(state.lastSave).toLocaleString()],
+      ];
+      lines.forEach(([k,v])=>{
+        cont.appendChild(el('div',{class:'rowline'},[
+          el('div',{html:`<strong>${k}</strong>`}), el('div',{class:'spacer'}), el('div',{class:'tiny', html:v})
+        ]));
+      })
+    }
+
+    function renderAll(){
+      renderTop(); renderShop(); renderUpgrades(); renderAchievements(); renderPrestige(); renderStats();
+    }
+
+    /* ==========================
+       Game Loop
+    ========================== */
+    function tick(){
+      const t = now();
+      const dt = (t - state.lastTick) / 1000; // seconds
+      state.lastTick = t;
+      addClicks(state.cps * dt);
+      // passive achievements check occasionally
+      if (Math.random() < 0.2) checkAchievements();
+      renderTop();
+    }
+
+    function checkAchievements(){
+      for (const a of achieveDefs){
+        if (!state.achievements[a.id] && a.cond(state)){
+          state.achievements[a.id] = 1;
+          a.reward(state);
+          recalcCPS();
+          renderAll();
+          showToast(`Achievement: ${a.name}!`);
+        }
+      }
+    }
+
+    /* ==========================
+       Save / Load / Offline
+    ========================== */
+    function save(){
+      state.lastSave = now();
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      $('#status').textContent = 'Saved.';
+      setTimeout(()=> $('#status').textContent = 'Autosaves every 5s.', 1500);
+    }
+    function load(){
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return;
+      try{
+        const s = JSON.parse(raw);
+        Object.assign(state, s);
+        recalcCPS();
+      }catch(e){ console.warn('Load failed', e); }
+    }
+
+    function grantOffline(){
+      const last = state.lastTick || now();
+      const secs = Math.max(0, (now() - last)/1000);
+      if (secs > 3){
+        const earned = state.cps * secs;
+        addClicks(earned);
+        showToast(`Offline earnings: +${fmt(earned)} clicks`);
+      }
+    }
+
+    /* ==========================
+       Events
+    ========================== */
+    // Tabs
+    document.querySelectorAll('nav.tabs button').forEach(b=>{
+      b.addEventListener('click', ()=>{
+        document.querySelectorAll('nav.tabs button').forEach(x=>x.classList.remove('active'));
+        b.classList.add('active');
+        const id = b.getAttribute('data-tab');
+        ['shopTab','upgTab','achTab','prestigeTab','statsTab'].forEach(t=>{
+          $('#'+t).style.display = (t===id)?'block':'none';
+        });
+      });
+    });
+
+    // Click button
+    $('#clickBtn').addEventListener('click', ()=>{
+      addClicks(currentPerClick());
+      renderTop();
+      checkAchievements();
+    });
+
+    // Save / Reset
+    $('#saveBtn').addEventListener('click', save);
+    $('#resetBtn').addEventListener('click', ()=>{
+      if (!confirm('Hard reset will wipe progress except prestige. Continue?')) return;
+      const keepPrestige = state.prestige; const keepMult = state.prestigeMult;
+      for (const k of Object.keys(state)) delete state[k];
+      Object.assign(state, {clicks:0,totalClicks:0,perClick:1,cps:0,items:{},upgradesBought:{},achievements:{},prestige:keepPrestige, prestigeMult:keepMult, ownerMode:false, lastTick:now(), lastSave:now()});
+      recalcCPS(); renderAll(); save(); showToast('Reset complete.');
+    });
+
+    // Secret code
+    $('#redeemBtn').addEventListener('click', ()=>{
+      const code = $('#secret').value.trim();
+      if (code === 'SimonDaOwner'){
+        state.ownerMode = !state.ownerMode;
+        renderAll();
+        save();
+        if (state.ownerMode) showToast('OWNER MODE: Everything is FREE!');
+        else showToast('Owner Mode disabled.');
+      } else if (code === ''){
+        showToast('Enter a code.');
+      } else {
+        showToast('Invalid code.');
+      }
+    });
+
+    /* ==========================
+       Init
+    ========================== */
+    function init(){
+      load();
+      grantOffline();
+      recalcCPS();
+      renderAll();
+      setInterval(tick, 1000/10); // 10 Hz for smoothness
+      setInterval(save, 5000);
+      $('#status').textContent = 'Autosaves every 5s.';
+    }
+
+    init();
+  </script>
+</body>
+</html>
